@@ -1,0 +1,26 @@
+{
+  "name": "hsm-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MCP server exposing the IND (Netherlands) public register of recognised sponsors (Work) for AI-assisted checking",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.23.0",
+    "agents": "^0.2.0",
+    "mimetext": "^3.0.27",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250620.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.20.0"
+  }
+}

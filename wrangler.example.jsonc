@@ -1,0 +1,73 @@
+// Template — copy to wrangler.jsonc (gitignored) and fill in your own values.
+//   cp wrangler.example.jsonc wrangler.jsonc
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hsm-mcp",
+  "main": "src/index.ts",
+  "account_id": "<your-cloudflare-account-id>", // must own the zone used in routes
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // MCP agent sessions live in SQLite-backed Durable Objects (Workers Free plan supports these).
+  "durable_objects": {
+    "bindings": [
+      { "name": "HSM_MCP", "class_name": "HsmMcp" },
+      // Scrape runs in a DO: free-plan Workers get 10 ms CPU, too tight for
+      // parsing ~13k rows; DO requests are not subject to that cap.
+      { "name": "SCRAPER", "class_name": "Scraper" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["HsmMcp"] },
+    { "tag": "v2", "new_sqlite_classes": ["Scraper"] }
+  ],
+
+  // Register data, snapshots and scrape status.
+  "kv_namespaces": [
+    {
+      "binding": "REGISTER",
+      // From: npx wrangler kv namespace create REGISTER
+      "id": "<kv-namespace-id>"
+    }
+  ],
+
+  // Daily poll; IND updates roughly monthly on an unknown day. Odd minute avoids top-of-hour herd.
+  "triggers": { "crons": ["17 6 * * *"] },
+
+  // Scrape-failure alerts. Requires Email Routing enabled on your zone and the
+  // destination address verified there, otherwise remove this block before deploy.
+  "send_email": [
+    {
+      "name": "ALERT_EMAIL",
+      "destination_address": "<your-verified-destination-email>"
+    }
+  ],
+
+  "routes": [{ "pattern": "<mcp-subdomain.your-domain.tld>", "custom_domain": true }],
+  "workers_dev": false,
+
+  "vars": {
+    // ALERT_FROM doubles as the scraper's User-Agent contact address.
+    "ALERT_FROM": "<alerts@your-domain.tld>",
+    "ALERT_TO": "<your-verified-destination-email>",
+    "REGISTER_URL": "https://ind.nl/en/public-register-recognised-sponsors/public-register-work"
+  },
+
+  // `agents` optionally imports the Vercel AI SDK in chat paths we never use.
+  "alias": { "ai": "./src/ai-stub.ts" },
+
+  // Per-IP brake (no WAF on workers.dev; on a custom domain a WAF
+  // rate-limiting rule is a good zero-CPU first line, keep this as defense in depth).
+  "unsafe": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "type": "ratelimit",
+        "namespace_id": "1001",
+        "simple": { "limit": 30, "period": 60 }
+      }
+    ]
+  },
+
+  "observability": { "enabled": true }
+}
