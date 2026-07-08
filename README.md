@@ -21,9 +21,37 @@ Objects (McpAgent) + cron + Email Routing for scrape-failure alerts.
 
 ## Use
 
+Connect the server (no auth; rate limited to 30 req/min per IP):
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http ind-sponsors https://hsm.codealan.com/mcp
+```
+
+**claude.ai / Claude Desktop** — Settings → Connectors → Add custom connector →
+`https://hsm.codealan.com/mcp`
+
+**Any MCP client** (Cursor, etc.)
+
 ```json
 { "mcpServers": { "ind-sponsors": { "url": "https://hsm.codealan.com/mcp" } } }
 ```
+
+Then just ask in plain language — the assistant calls the tools itself:
+
+- *"Is Adyen a recognised sponsor for highly skilled migrants?"*
+- *"Check these five companies from my shortlist against the IND register."*
+- *"KvK 56317441 — who is this and can they sponsor?"*
+- *"How fresh is the sponsor data?"* (hits `get_register_status`)
+
+**Reading the answers:** tools return ranked candidates, never a yes/no
+verdict. A `base_name`/`exact_name` match at score ≥0.95 is a solid yes; a
+KvK-number match is identity-grade; an **empty result is not a "no"** — the
+register lists registered legal names while companies go by trade names, so try
+the legal name (often ends in B.V./N.V.) or the KvK number. Always confirm
+against the [official register](https://ind.nl/en/public-register-recognised-sponsors)
+before acting on it.
 
 ## Architecture
 

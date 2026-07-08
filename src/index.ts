@@ -1,6 +1,7 @@
 import { HsmMcp } from "./mcp";
 import { Scraper } from "./scraper-do";
 import { isStale, KEY_STATUS } from "./validate";
+import { renderLanding } from "./landing";
 import type { ScrapeStatus } from "./types";
 
 export { HsmMcp, Scraper };
@@ -52,6 +53,13 @@ export default {
     }
 
     if (url.pathname === "/") {
+      // Browsers get the landing page; scripts/curl keep the JSON summary.
+      if (request.headers.get("Accept")?.includes("text/html")) {
+        const status = await env.REGISTER.get<ScrapeStatus>(KEY_STATUS, "json");
+        return new Response(renderLanding(status), {
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
       return Response.json({
         name: "ind-sponsor-register MCP server",
         endpoint: "/mcp",
