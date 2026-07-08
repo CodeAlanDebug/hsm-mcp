@@ -70,7 +70,25 @@ Trigger a scrape locally: `wrangler dev`, then `curl "http://localhost:8787/cdn-
   (30/min, `unsafe` ratelimit binding) + optionally a WAF rate-limiting rule on
   the zone (dashboard, not code).
 
-## Setup from a fresh clone
+## CI/CD
+
+GitHub Actions (`.github/workflows/`):
+
+- `ci.yml` — every PR/push: typecheck + tests (binding types generated from the
+  placeholder example config, no secrets needed). Push to `main` additionally
+  deploys: `scripts/make-config.mjs` builds wrangler.jsonc from repo secrets
+  (`CF_ACCOUNT_ID`, `KV_NAMESPACE_ID`, `ALERT_FROM`, `ALERT_TO`,
+  `ROUTE_PATTERN`), then `wrangler-action` deploys with
+  `CLOUDFLARE_API_TOKEN` (scoped token: Workers Scripts:Edit + Workers KV
+  Storage:Edit on the account, Workers Routes:Edit on the zone).
+- `health.yml` — daily probe of `/health`; the endpoint returns 503 when the
+  register is stale or scrapes keep failing, failing the workflow, which makes
+  GitHub email the repo owner. No third-party monitoring service.
+
+**Deploys go through CI** (push to main). Local `wrangler deploy` still works
+with a filled-in local wrangler.jsonc but is the exception, not the norm.
+
+## Setup from a fresh clone (local dev)
 
 1. `cp wrangler.example.jsonc wrangler.jsonc`, fill `account_id`, route pattern,
    alert emails.

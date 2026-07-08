@@ -1,0 +1,17 @@
+# Daily probe of the live service. /health returns 503 when the register is
+# stale (>45 days) or scrapes keep failing, which fails this workflow — and a
+# failed scheduled workflow triggers GitHub's email notification to the repo
+# owner. Free monitoring, no third-party service.
+name: Health check
+
+on:
+  schedule:
+    - cron: "23 7 * * *" # ~1h after the daily 06:17 UTC scrape
+  workflow_dispatch:
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe /health
+        run: curl -fsS --max-time 30 https://hsm.codealan.com/health

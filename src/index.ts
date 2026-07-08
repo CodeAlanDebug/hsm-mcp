@@ -1,5 +1,7 @@
 import { HsmMcp } from "./mcp";
 import { Scraper } from "./scraper-do";
+import { isStale, KEY_STATUS } from "./validate";
+import type { ScrapeStatus } from "./types";
 
 export { HsmMcp, Scraper };
 
@@ -28,6 +30,25 @@ export default {
       }
       const stub = env.SCRAPER.get(env.SCRAPER.idFromName("singleton"));
       return Response.json(await stub.scrape());
+    }
+
+    // Machine-readable liveness: 200 healthy, 503 stale/failing. Probed daily
+    // by the health-check GitHub Action; a 503 fails the workflow and GitHub
+    // emails the repo owner. Exposes only freshness metadata, no register data.
+    if (url.pathname === "/health") {
+      const status = await env.REGISTER.get<ScrapeStatus>(KEY_STATUS, "json");
+      const stale = isStale(status?.indUpdatedAt ?? null, status?.consecutiveFailures ?? 0);
+      const ok = status?.lastSuccessAt !== null && status !== null && !stale;
+      return Response.json(
+        {
+          ok,
+          stale,
+          ind_last_updated: status?.indUpdatedAt ?? null,
+          last_scrape_success: status?.lastSuccessAt ?? null,
+          consecutive_failures: status?.consecutiveFailures ?? 0,
+        },
+        { status: ok ? 200 : 503 },
+      );
     }
 
     if (url.pathname === "/") {

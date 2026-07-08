@@ -3,11 +3,8 @@ import { McpAgent } from "agents/mcp";
 import { z } from "zod";
 import { buildIndex, type RegisterIndex } from "./matcher";
 import { LocalFuzzyResolver, type EntityResolver } from "./resolver";
-import { KEY_CURRENT, KEY_STATUS } from "./validate";
+import { isStale, KEY_CURRENT, KEY_STATUS } from "./validate";
 import type { RegisterBlob, ScrapeStatus } from "./types";
-
-/** Register older than this (by IND's own date) is flagged stale — IND updates monthly. */
-const STALE_AFTER_DAYS = 45;
 
 // Index cache survives across requests in the same isolate; rebuilt only when
 // the stored register version changes (roughly once a month).
@@ -21,11 +18,6 @@ async function loadIndex(kv: KVNamespace): Promise<RegisterIndex | null> {
     cachedIndex = buildIndex(blob);
   }
   return cachedIndex;
-}
-
-function isStale(indUpdatedAt: string, status: ScrapeStatus | null): boolean {
-  const ageDays = (Date.now() - Date.parse(indUpdatedAt)) / 86_400_000;
-  return ageDays > STALE_AFTER_DAYS || (status?.consecutiveFailures ?? 0) >= 3;
 }
 
 const NO_MATCH_NOTE =
@@ -65,7 +57,7 @@ export class HsmMcp extends McpAgent<Env, Record<string, never>, Record<string, 
         return jsonResult({
           candidates,
           register_updated: index.indUpdatedAt,
-          stale: isStale(index.indUpdatedAt, status),
+          stale: isStale(index.indUpdatedAt, status?.consecutiveFailures ?? 0),
           ...(candidates.length === 0 ? { note: NO_MATCH_NOTE } : {}),
         });
       },
@@ -91,7 +83,7 @@ export class HsmMcp extends McpAgent<Env, Record<string, never>, Record<string, 
           last_scrape_attempt: status?.lastAttemptAt ?? null,
           consecutive_failures: status?.consecutiveFailures ?? 0,
           last_error: status?.lastError ?? null,
-          stale: index ? isStale(index.indUpdatedAt, status ?? null) : true,
+          stale: isStale(index?.indUpdatedAt ?? null, status?.consecutiveFailures ?? 0),
           source: this.env.REGISTER_URL,
         });
       },

@@ -25,6 +25,15 @@ export function isValidKvk(kvk: string): boolean {
   return /^\d{8}$/.test(kvk);
 }
 
+/** Register older than this (by IND's own date) is stale — IND updates monthly. */
+export const STALE_AFTER_DAYS = 45;
+
+export function isStale(indUpdatedAt: string | null, consecutiveFailures: number): boolean {
+  if (!indUpdatedAt) return true;
+  const ageDays = (Date.now() - Date.parse(indUpdatedAt)) / 86_400_000;
+  return ageDays > STALE_AFTER_DAYS || consecutiveFailures >= 3;
+}
+
 /**
  * Sanity gates: a scrape only replaces the stored register when it looks sane.
  * Any gate failure means "keep serving the last good data".
