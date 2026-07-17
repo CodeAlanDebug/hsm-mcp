@@ -2,6 +2,7 @@
   "name": "hsm-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "MCP server exposing the IND (Netherlands) public register of recognised sponsors (Work) for AI-assisted checking",
   "type": "module",
   "scripts": {
